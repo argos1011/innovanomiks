@@ -1,0 +1,45 @@
+name: Publicar Innovanomiks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Obtener archivos
+        uses: actions/checkout@v4
+      - name: Reconstruir sitio
+        run: |
+          cat sitio.zip.part-{00..07} > /tmp/innovanomiks.zip
+          echo "c6b0a220f4c9630066c75fe49cc46e57d32c95b3d991e65cd3ec9b968b8e37c0  /tmp/innovanomiks.zip" | sha256sum -c -
+          mkdir -p _site
+          unzip -q /tmp/innovanomiks.zip -d _site
+          test -f _site/index.html
+          test -f _site/herramientas/trl.html
+          test -f _site/herramientas/intangibles.html
+          test -f _site/atlas/index.html
+          test "$(find _site/atlas/paginas -name "*.webp" | wc -l)" -eq 497
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+      - name: Preparar sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
